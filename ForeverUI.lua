@@ -520,3 +520,25 @@ ev:SetScript("OnEvent", function(_, e)
     queued = true
     C_Timer.After(0.6, function() queued = false; F:Refresh() end)
 end)
+
+----------------------------------------------------------------------
+-- Read-only hooks for the all-in-one VoidHub window (2026-11-24): the same lines, header and note this panel
+-- shows for "gear" / "dungeons" / "quests" (rows: { text, link, hint, qid }). Nothing here changes the panel.
+----------------------------------------------------------------------
+F.Hub = {
+    View = function(kind)
+        loading = false
+        local lvl = UnitLevel("player") or 1
+        local w, primary = Context()
+        local preset = VG.StatWeights and VG.StatWeights:GetCurrent()
+        local headText = ("Scored as |cffffffff%s|r: %s first, then %s"):format(preset and preset.label or MyClass(),
+            primary or "?", F.TopWeights(w))
+        if kind == "gear" then
+            return GearLines(), headText, "Gold = its score with your class's weights, then what it comes from (on Forever the spec doesn't matter)."
+        elseif kind == "dungeons" then
+            return UpgradeLines(DungeonRows(lvl), "dungeons"), headText, "Drops from dungeons near your level that beat what you wear, best first; % = drop chance. Up to 3 levels ahead."
+        end
+        return UpgradeLines(QuestRows(lvl), "quests"), headText, "Quest rewards you can still get that beat what you wear, best first. Click one for the way to its quest giver."
+    end,
+    Loading = function() return loading end,
+}
