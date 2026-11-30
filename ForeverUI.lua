@@ -291,6 +291,16 @@ end
 function F:Wearing(slot) return EquippedScore(slot) end   -- score, link
 F.SLOT_NAME = SLOT_NAME
 
+-- One item against what you wear (VoidHonor's Honor shop, 2026-11-30: the user couldn't find a Revered dagger that
+-- was an upgrade among dozens of vendor goods). -> { gain, pct, slot, slotName } if it beats what you wear (greens and
+-- better, wearable, up to 3 levels ahead), else nil; nil also while its data is still loading (asked once).
+function F:Gain(itemID, lvl)
+    if type(itemID) ~= "number" then return nil end
+    local c = Candidate(itemID, lvl or UnitLevel("player") or 1)
+    if not (c and c.gain and c.gain > 0) then return nil end
+    return { gain = c.gain, pct = c.pct, slot = c.slot, slotName = c.slot and SLOT_NAME[c.slot] or nil }
+end
+
 ----------------------------------------------------------------------
 -- Panel
 ----------------------------------------------------------------------

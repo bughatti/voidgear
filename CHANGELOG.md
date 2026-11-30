@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.6] — 2026-11-30
+
+- **With VoidHonor:** its Honor shop shows which PvP vendor items are upgrades for you, scored the same way as Quest upgrades.
+
 ## [1.3.5] — 2026-11-30
 
 - **Fixed: Quest upgrades and Dungeon upgrades paused the game every second.** A reward the game couldn't load was asked for again on every redraw, and every failed answer redrew the tab. Now each item is asked for once, only the answers the tab is waiting for redraw it, and a quest whose level the game won't give is left out.
