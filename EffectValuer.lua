@@ -423,6 +423,10 @@ function EV:ValueExtras(link, weights, primary, budgetPerIlvl, opts)
             if VoidGear.IS_FOREVER and eff.kind == "Equip" then key, amt = self:ClassicStat(eff.text) end
             -- not a plain stat: a Use buff or a proc, as its average (ClassicEffect)
             if VoidGear.IS_FOREVER and not key then parts = self:ClassicEffect(eff.kind, eff.text) end
+            if key and not parts then   -- a plain "Equip: +X" stat (ItemScorer drops what GetItemStats already holds)
+                details.classicStat = details.classicStat or {}
+                details.classicStat[key] = (details.classicStat[key] or 0) + amt
+            end
             if key or parts then
                 for _, p in ipairs(parts or { { key, amt } }) do
                     if p[1] ~= "" then

@@ -287,8 +287,20 @@ function Sc:ScoreLink(link, weights, primaryStat)
 
     -- WoW Forever: Classic "Equip:" stat lines (EffectValuer:ClassicStat) are stats, scored
     -- like the item's own, so VoidBags (which drops "Effects") and VoidQuest agree.
+    -- Only what the item's own stats don't already hold: Forever's GetItemStats can list an "Equip: +24 Attack Power"
+    -- line as ITEM_MOD_ATTACK_POWER_SHORT too, and counting both made the Frostwolf Legionnaire's Cloak (+24 AP,
+    -- +11 Sta) a "+62%" upgrade over a Blackveil Cape (+14 Agi, +6 Str) it doesn't beat (the user, 2026-11-30:
+    -- "why would the frostwolf leg cloak be better than my blackveil cape": 28.7 vs 17.8 doubled, 16.7 vs 17.8 right).
     if extraDetails and extraDetails.classic then
+        local have = {}
+        for wowKey, value in pairs(stats) do
+            local name = STAT_KEY_MAP[wowKey]
+            if name and type(value) == "number" then have[name] = (have[name] or 0) + value end
+        end
+        local plain = extraDetails.classicStat or {}
         for key, amt in pairs(extraDetails.classic) do
+            -- a Use buff or proc average (ClassicEffect) is never in GetItemStats: only plain stat lines are deduped
+            amt = amt - math.min(have[key] or 0, plain[key] or 0)
             local c = amt * GetWeight(key, weights, primaryStat)
             if c ~= 0 then
                 statScore = statScore + c

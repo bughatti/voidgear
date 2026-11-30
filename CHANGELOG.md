@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.7] — 2026-11-30
+
+- **Fixed: some items scored far too high on WoW Forever.** An item whose attack power, ranged attack power or spell power is an "Equip:" line had it counted twice, so it could show as a big upgrade when it isn't (a Frostwolf Legionnaire's Cloak showed +62% over a Blackveil Cape; it's slightly worse). Every upgrade VoidGear shows (its tabs, the Honor shop in VoidHonor, the arrows in VoidBags, quest reward advice) is scored once now.
+
 ## [1.3.6] — 2026-11-30
 
 - **With VoidHonor:** its Honor shop shows which PvP vendor items are upgrades for you, scored the same way as Quest upgrades.
