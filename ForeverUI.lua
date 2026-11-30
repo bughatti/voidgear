@@ -169,16 +169,29 @@ end
 ----------------------------------------------------------------------
 local loading = false   -- some item data was still on its way: the list fills in as it arrives
 
+-- What the lists wait for (the user, 2026-11-30: "the quest upgrades tab is refreshing every second and pausing the
+-- game"). Every rebuild used to ask again for each reward that hadn't loaded, and redraw on ANY item or quest data
+-- arriving (other addons', tooltips, the Auction House): a reward the game can't load answered "failed" every time,
+-- which redrew the panel, which asked again... once a second, each time walking every Forever quest.
+-- Now: an item is asked for once; only an answer for something THIS list is waiting on redraws it; a failed item is
+-- never asked for again this session.
+-- The wait lists are shared by every view (this panel, the VoidHub Gear page, VoidAsk) and never reset by a rebuild
+-- (Sol 11-30: a reset by one view dropped another's waits): an id leaves when it has loaded or failed.
+local asked, dead = {}, {}            -- [itemID] = true
+local want, wantQ, deadQ = {}, {}, {} -- waiting on: [itemID] / [questID] = true; deadQ = quest loads that failed
+
 -- One candidate item: its row, or nil if it isn't for you. fromLevel/toLevel: the level window.
 local function Candidate(itemID, lvl, onlySlot)
+    if dead[itemID] then return nil end
     local ok, learnAt = CanWear(itemID)
     if not ok then return nil end
     local name, link, quality, _, reqLevel = GetItemInfo(itemID)
     if not link then
-        loading = true
-        C_Item.RequestLoadItemDataByID(itemID)
+        loading, want[itemID] = true, true
+        if not asked[itemID] then asked[itemID] = true; C_Item.RequestLoadItemDataByID(itemID) end
         return nil
     end
+    want[itemID] = nil   -- loaded
     if (quality or 0) < 2 then return nil end                     -- greens and better
     reqLevel = math.max(reqLevel or 0, learnAt or 0)
     if reqLevel > lvl + 3 then return nil end                     -- not yet
@@ -241,7 +254,11 @@ local function QuestRows(lvl, onlySlot)
         -- level not loaded yet (0): wait for it rather than list it. Without this, level-59 Silithus and
         -- Hyjal quests came up at 31 (VoidAsk test, 2026-11-10); FQ:Level asked the game for it, and
         -- QUEST_DATA_LOAD_RESULT refreshes the panel when it arrives
-        if ok and ql == 0 and FQ.Level then loading = true; ok = false end
+        if ok and ql == 0 and FQ.Level then
+            ok = false                                   -- level unknown: never listed (Sol 11-30)
+            if not deadQ[qid] then loading = true; wantQ[qid] = true end   -- still on its way: wait for it
+        end
+        if ql > 0 then wantQ[qid] = nil end   -- loaded
         if ok and ql <= lvl + 3 then
             local best
             for tok in ids:gmatch("%d+") do
@@ -507,18 +524,38 @@ function F:Toggle()
     if panel:IsShown() then panel:Hide() else panel:Show(); panel:Raise(); F:Refresh() end
 end
 
--- item data arriving / gear or level changing: redraw (batched)
+-- Is this event something the lists wait for? Gear / level / a quest turned in: always. Item or quest data: only an
+-- answer for an id the last rebuild was waiting on (want / wantQ); a failed item is never asked for again (dead).
+-- Shared with the VoidHub Gear page (F.Hub.Wants), so both redraw for the same reasons.
+local DATA = { GET_ITEM_INFO_RECEIVED = "item", ITEM_DATA_LOAD_RESULT = "item", QUEST_DATA_LOAD_RESULT = "quest" }
+local function Wants(e, id, ok)
+    local kind = DATA[e]
+    if not kind then return true end
+    if type(id) ~= "number" or (issecretvalue and issecretvalue(id)) then return false end
+    if kind == "quest" then
+        if not wantQ[id] then return false end
+        if ok == false then deadQ[id], wantQ[id] = true, nil; return false end   -- failed: stop waiting on it (Sol)
+        return true
+    end
+    if not want[id] then return false end
+    if ok == false then dead[id], want[id] = true, nil; return false end
+    return true
+end
+F.Wants = Wants
+
+-- item / quest data arriving, gear or level changing: redraw (batched, at most once a second)
 local queued
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "GET_ITEM_INFO_RECEIVED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "QUEST_TURNED_IN",
-    "QUEST_DATA_LOAD_RESULT" }) do   -- quest levels load on first ask (Quest upgrades)
+for _, e in ipairs({ "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP",
+    "QUEST_TURNED_IN", "QUEST_DATA_LOAD_RESULT" }) do   -- quest levels load on first ask (Quest upgrades)
     pcall(ev.RegisterEvent, ev, e)
 end
-ev:SetScript("OnEvent", function(_, e)
+ev:SetScript("OnEvent", function(_, e, a1, a2)
+    -- Wants first, always: it records a failed load even while a redraw is already queued (Sol 11-30)
+    if not Wants(e, a1, a2) then return end
     if not (panel and panel:IsShown()) or queued then return end
-    if e == "GET_ITEM_INFO_RECEIVED" and not loading then return end
     queued = true
-    C_Timer.After(0.6, function() queued = false; F:Refresh() end)
+    C_Timer.After(1, function() queued = false; F:Refresh() end)
 end)
 
 ----------------------------------------------------------------------
@@ -541,4 +578,5 @@ F.Hub = {
         return UpgradeLines(QuestRows(lvl), "quests"), headText, "Quest rewards you can still get that beat what you wear, best first. Click one for the way to its quest giver."
     end,
     Loading = function() return loading end,
+    Wants = Wants,   -- (event, id, ok) -> redraw for it? (2026-11-30)
 }

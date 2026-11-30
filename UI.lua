@@ -65,16 +65,28 @@ local upgradeRowPool = {}   -- shared row pool for Raid/M+/World tabs
 -- level and stats, a scanned drop's name). Ask, then redraw once they arrive.
 -- RequestLoadItemDataByID answers with ITEM_DATA_LOAD_RESULT; a plain item-info
 -- cache fill with GET_ITEM_INFO_RECEIVED. Either one means: look again.
+-- A budget (2026-11-30, the user: a VoidGear tab "refreshing every second and pausing the game"): data that never
+-- loads answered "failed" on every refresh, the refresh asked again, and any item loading anywhere in the game redrew
+-- the panel. Now at most MAX_WAITS late-data refreshes in a row, at most one a second; any refresh the player causes
+-- (opening it, a tab, a gear change) starts over. (The callers pass no item ids, so this caps the loop.)
+local MAX_WAITS = 6
+local waits = 0
 local itemWait = CreateFrame("Frame")
 itemWait:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    C_Timer.After(0.3, function()
+    C_Timer.After(1, function()
         self.armed = false
-        if panel and panel:IsShown() then UI:Refresh() end
+        if panel and panel:IsShown() then
+            self.refreshing = true
+            local ok, err = pcall(UI.Refresh, UI)
+            self.refreshing = false
+            if not ok then geterrorhandler()(err) end
+        end
     end)
 end)
 local function WaitForItems()
-    if itemWait.armed then return end
+    if itemWait.armed or waits >= MAX_WAITS then return end
+    waits = waits + 1
     itemWait.armed = true
     itemWait:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     itemWait:RegisterEvent("ITEM_DATA_LOAD_RESULT")
@@ -1882,6 +1894,7 @@ local specRescan = false   -- a scan for the new spec is running
 
 function UI:Refresh()
     if not panel then return end
+    if not itemWait.refreshing then waits = 0 end   -- anything but a late-data refresh starts the budget over
     if panel._statRow and panel._statRow.UpdateSummary then
         panel._statRow:UpdateSummary()
     end
@@ -1965,6 +1978,7 @@ function UI:Toggle()
     if panel:IsShown() then
         panel:Hide()
     else
+
         UI:Refresh()
         panel:Show()
     end
