@@ -301,9 +301,15 @@ function Sc:ScoreLink(link, weights, primaryStat)
             if name and type(value) == "number" then have[name] = (have[name] or 0) + value end
         end
         local plain = extraDetails.classicStat or {}
+        local cond = extraDetails.classicCond or {}
         for key, amt in pairs(extraDetails.classic) do
             -- a Use buff or proc average (ClassicEffect) is never in GetItemStats: only plain stat lines are deduped
-            amt = amt - math.min(have[key] or 0, plain[key] or 0)
+            local used = math.min(have[key] or 0, plain[key] or 0)
+            amt = amt - used
+            -- and an "against Humanoids" line counts in part: if GetItemStats folded its full amount in as
+            -- well, take that back out, so only the part (already in amt) stays
+            local rest = (have[key] or 0) - used
+            if (cond[key] or 0) > 0 and rest >= cond[key] then amt = amt - cond[key] end
             local c = amt * GetWeight(key, weights, primaryStat)
             if c ~= 0 then
                 statScore = statScore + c

@@ -125,9 +125,16 @@ function EV:ClassicStat(text)
     if ap then return "RangedAttackPower", ap end
     ap = tonumber(t:match("^%+(%d+) attack power") or "")
     if ap then
-        if t:find("when fighting", 1, true) or t:find("in cat", 1, true) or t:find("form", 1, true) then
-            return "AttackPower", ap * 0.25   -- only against one creature type / in a form
-        end
+        -- Only against one creature type / in a form: a part of the time (3rd value = the full amount, for
+        -- ItemScorer's dedupe). Nama's Cherished Necklace reads "+19 Attack Power against Humanoids." and the
+        -- old "when fighting" check missed that wording, so the +19 counted in full and the Frostwolf
+        -- Legionnaire's Pendant (+15 Sta, +18 AP) never showed as better (the user, 2026-11-30). Players are
+        -- Humanoids, so that one counts in every battleground and on many mobs: half, the rest a quarter.
+        -- (Measured: Forever's GetItemStats lists it apart, ITEM_MOD_ATTACK_POWER_VS_HUMANOID_SHORT = 19 next to
+        -- ITEM_MOD_ATTACK_POWER_SHORT = 12, so the game adds it on top against Humanoids; ItemScorer maps neither twice.)
+        local vs = t:match("against (%a+)") or t:match("when fighting (%a+)")
+        if vs then return "AttackPower", ap * (vs == "humanoids" and 0.5 or 0.25), ap end
+        if t:find("in cat", 1, true) or t:find("form", 1, true) then return "AttackPower", ap * 0.25, ap end
         return "AttackPower", ap
     end
     if upTo and t:find("damage and healing done by magical spells", 1, true) then return "SpellPower", upTo end
@@ -419,11 +426,14 @@ function EV:ValueExtras(link, weights, primary, budgetPerIlvl, opts)
         for _, eff in ipairs(self:ExtractEffects(lines)) do
             -- WoW Forever: a Classic stat line goes to details.classic (ItemScorer adds it to the
             -- stat score); an Equip line it can't read is worth nothing, never a flat guess
-            local key, amt, parts
-            if VoidGear.IS_FOREVER and eff.kind == "Equip" then key, amt = self:ClassicStat(eff.text) end
+            local key, amt, full, parts
+            if VoidGear.IS_FOREVER and eff.kind == "Equip" then key, amt, full = self:ClassicStat(eff.text) end
             -- not a plain stat: a Use buff or a proc, as its average (ClassicEffect)
             if VoidGear.IS_FOREVER and not key then parts = self:ClassicEffect(eff.kind, eff.text) end
-            if key and not parts then   -- a plain "Equip: +X" stat (ItemScorer drops what GetItemStats already holds)
+            if key and not parts and full then   -- "against Humanoids": its full amount, in case GetItemStats holds it
+                details.classicCond = details.classicCond or {}
+                details.classicCond[key] = (details.classicCond[key] or 0) + full
+            elseif key and not parts then   -- a plain "Equip: +X" stat (ItemScorer drops what GetItemStats already holds)
                 details.classicStat = details.classicStat or {}
                 details.classicStat[key] = (details.classicStat[key] or 0) + amt
             end

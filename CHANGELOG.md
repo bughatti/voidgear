@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.9] — 2026-11-30
+
+- **Fixed: "+X Attack Power against Humanoids" counted in full** (WoW Forever). It only works against Humanoids, so a necklace like Nama's Cherished Necklace (+12 attack power, +19 more against Humanoids) scored as if it always had 31, and the Frostwolf Legionnaire's Pendant (+15 Stamina, +18 attack power) never showed as an upgrade over it. Humanoid-only attack power now counts half, since players and many mobs are Humanoids. Other types ("when fighting Undead") still count a quarter.
+
 ## [1.3.8] — 2026-11-30
 
 - **Upgrades count set bonuses now** (WoW Forever). Every upgrade VoidGear shows weighs what an item does to your sets: a second Premier Shadowhide piece turns on the +40 attack power bonus and scores for it; taking a set piece off for something else counts the bonus you'd lose (a two-hander taking both hands off counts both). The bonuses and how many pieces each needs come from WoW Forever's own game data for all its sets (538). A bonus that can't be put in numbers (a cooldown, "Increased Swords +1") counts as nothing and says so, never a guess. In VoidHonor's Honor shop, hover an upgrade to see what it does to your set.
