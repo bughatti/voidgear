@@ -50,6 +50,7 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
   - Closest to your level first, only what your class can wear or wield
 - **Classic stats count:** crit %, hit %, attack power, spell damage, healing, mp5, defense, dodge / parry / block, weapon skill and caster wands, for VoidBags' upgrade arrows and VoidQuest's reward advice too
 - **"Use:" and "Chance on hit:" effects count:** a trinket's Use buff counts as its average over the cooldown (260 attack power for 20 sec every 2 min is about 43), a weapon proc's damage at about one proc a minute, an extra attack like crit. Effects that don't change a gear choice (stuns, speed, heals) count as nothing
+- **Set bonuses count:** every upgrade weighs what it does to your sets, from WoW Forever's own data for all its sets: a piece that completes a bonus scores for it ("Defias Enforcer's Garb 2->3: +15 Stamina"), and taking a set piece off counts the bonus you'd lose. A bonus that can't be put in numbers (a cooldown, a weapon skill) counts as nothing and says so
 
 ### Easy to reach
 - **Gear Plan tab** on the Character window (a round icon if you use Chonky Character Sheet), the minimap button, or `/vgear`

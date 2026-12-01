@@ -89,6 +89,9 @@ end
 -- weights:    { Mastery = 1.0, Crit = 0.95, ... } (the .weights subtable from a preset)
 -- primaryStat: "Strength" / "Agility" / "Intellect"
 ----------------------------------------------------------------------
+-- One stat's weight for a class (the same rule ScoreStats uses): set bonuses read as text are valued with it.
+function Sc:Weight(statName, weights, primaryStat) return GetWeight(statName, weights, primaryStat) end
+
 function Sc:ScoreStats(statsTable, weights, primaryStat)
     if not statsTable then return 0 end
     local score = 0

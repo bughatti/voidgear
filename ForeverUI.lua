@@ -132,6 +132,95 @@ end
 local HANDS = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true,
     INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
 
+----------------------------------------------------------------------
+-- Set bonuses (the user, 2026-11-30: "does any gear stuff showing upgrades take into account set bonuses"; his
+-- Premier Shadowhide set gives +40 attack power at 2 pieces). VoidGear.FOREVER_SETS (ForeverSets.lua, generated from
+-- Blizzard's API) holds each set's pieces and bonuses with their piece counts. A swap's set value = the bonuses it turns
+-- on minus the ones it turns off, valued with the same weights as stats. A bonus VoidGear can't read as a stat or an
+-- effect (a cooldown, "Increased Swords +1") counts 0 and is named in the note, never guessed.
+----------------------------------------------------------------------
+local itemSet   -- [itemID] = setID, built on first use
+local function SetOf(id)
+    if not id then return nil end
+    if not itemSet then
+        itemSet = {}
+        for sid, s in pairs(VG.FOREVER_SETS or {}) do
+            for _, iid in ipairs(s[2] or {}) do itemSet[iid] = sid end
+        end
+    end
+    return itemSet[id]
+end
+
+local BASE = { strength = "Strength", agility = "Agility", stamina = "Stamina", intellect = "Intellect",
+    spirit = "Spirit", armor = "Armor" }
+local bonusCache = {}   -- [text .. class] = value, readable
+local function BonusValue(text, w, primary)
+    local Sc, EV = VG.Scorer, VG.EffectValuer
+    if not (Sc and Sc.Weight and w) then return 0, false end
+    local key, amt
+    if EV and EV.ClassicStat then key, amt = EV:ClassicStat(text) end   -- (an "a and f()" keeps only f's first value)
+    if not key then   -- "+20 Stamina." / "+100 Armor."
+        local n, stat = (text or ""):lower():match("^%+(%d+) (%a+)")
+        if n and BASE[stat] then key, amt = BASE[stat], tonumber(n) end
+    end
+    if key then return amt * Sc:Weight(key, w, primary), true end
+    local parts = EV and EV.ClassicEffect and EV:ClassicEffect("Equip", text)
+    if parts then
+        local v = 0
+        for _, p in ipairs(parts) do if p[1] ~= "" then v = v + p[2] * Sc:Weight(p[1], w, primary) end end
+        return v, true
+    end
+    return 0, false
+end
+
+local function SetCounts()
+    local c = {}
+    for slot = 1, 19 do
+        local s = SetOf(GetInventoryItemID("player", slot))
+        if s then c[s] = (c[s] or 0) + 1 end
+    end
+    return c
+end
+
+-- What putting newID on and taking the `removed` items off (one id, or a list: a two-hander takes both hands off) does
+-- to your set bonuses: value (score points), and a note ("Champion's Vestments 1->2: +40 Attack Power" / "... 3->2:
+-- loses +15 Stamina"; unread bonuses named "not counted").
+local function SetDelta(newID, removed)
+    if type(removed) ~= "table" then removed = { removed } end
+    local change, n = {}, 0
+    local sNew = SetOf(newID)
+    if sNew then change[sNew] = 1; n = n + 1 end
+    for _, id in pairs(removed) do
+        local s = SetOf(id)
+        if s then change[s] = (change[s] or 0) - 1; n = n + 1 end
+    end
+    if n == 0 then return 0, nil end
+    local w, primary = Context()
+    local counts = SetCounts()
+    local total, notes = 0, {}
+    for sid, d in pairs(change) do
+        local set = VG.FOREVER_SETS[sid]
+        if set and d ~= 0 then
+            local before = counts[sid] or 0
+            local after = before + d
+            local parts = {}
+            for _, b in ipairs(set[3] or {}) do
+                local need, text = b[1], b[2]
+                local on, off = after >= need and before < need, before >= need and after < need
+                if on or off then
+                    local v, read = BonusValue(text, w, primary)
+                    total = total + (on and v or -v)
+                    parts[#parts + 1] = (off and "loses " or "") .. text:gsub("%.$", "") .. (read and "" or " (not counted)")
+                end
+            end
+            if #parts > 0 then notes[#notes + 1] = ("%s %d->%d: %s"):format(set[1], before, after, table.concat(parts, ", ")) end
+        end
+    end
+    table.sort(notes)
+    return total, (#notes > 0) and table.concat(notes, "; ") or nil
+end
+F.SetDelta = SetDelta
+
 -- onlySlot (VoidAsk, "my off-hand is bad"): compare against that one slot only
 local function Upgrade(itemID, link, onlySlot)
     local _, _, _, equipLoc = GetItemInfoInstant(itemID)
@@ -149,19 +238,32 @@ local function Upgrade(itemID, link, onlySlot)
     if #free == 0 then return nil end
     slots = free
     local s = Score(link)
-    if s <= 0 then return nil end
-    local worst, worstSlot
+    -- per slot it could go in: its score + what it does to your set bonuses - what it takes off; each slot must clear
+    -- the 2% bar on its own, then the best gain wins (Sol 11-30: picking first, then the bar, could hide an upgrade)
+    local best, bestSlot, bestCur, bestSet, bestNote
     for _, slot in ipairs(slots) do
         local cur = EquippedScore(slot)
-        if equipLoc == "INVTYPE_2HWEAPON" then cur = cur + EquippedScore(17) end   -- a 2H replaces both hands
+        local off = { GetInventoryItemID("player", slot) }   -- what this swap takes off (its set pieces too)
+        if equipLoc == "INVTYPE_2HWEAPON" then   -- a 2H replaces both hands
+            cur = cur + EquippedScore(17)
+            off[#off + 1] = GetInventoryItemID("player", 17)
+        end
         -- with a two-hander on, a one-hander / shield / off-hand item replaces it (it's measured
         -- against the two-hander, not against an empty off hand; Sol review)
-        if HANDS[equipLoc] and WearingTwoHander() then cur = EquippedScore(16) end
-        if not worst or cur < worst then worst, worstSlot = cur, slot end
+        if HANDS[equipLoc] and WearingTwoHander() then
+            cur = EquippedScore(16)
+            off = { GetInventoryItemID("player", 16) }
+        end
+        local setV, note = SetDelta(itemID, off)
+        local gain = s + setV - cur
+        -- a piece with no stats that matter can still be worth it for the set it completes (Sol): gain decides
+        if (s > 0 or setV > 0) and gain > cur * 0.02 and (not best or gain > best) then
+            best, bestSlot, bestCur, bestSet, bestNote = gain, slot, cur, setV, note
+        end
     end
-    if s <= (worst or 0) * 1.02 then return nil end
-    local pct = (worst and worst > 0) and math.floor((s - worst) / worst * 100 + 0.5) or nil
-    return s - (worst or 0), pct, worstSlot
+    if not best then return nil end
+    local pct = (bestCur and bestCur > 0) and math.floor(best / bestCur * 100 + 0.5) or nil
+    return best, pct, bestSlot, bestSet, bestNote
 end
 
 ----------------------------------------------------------------------
@@ -195,9 +297,9 @@ local function Candidate(itemID, lvl, onlySlot)
     if (quality or 0) < 2 then return nil end                     -- greens and better
     reqLevel = math.max(reqLevel or 0, learnAt or 0)
     if reqLevel > lvl + 3 then return nil end                     -- not yet
-    local gain, pct, slot = Upgrade(itemID, link, onlySlot)
+    local gain, pct, slot, setV, setNote = Upgrade(itemID, link, onlySlot)
     if not gain then return nil end
-    return { id = itemID, link = link, name = name, gain = gain, pct = pct, slot = slot, req = reqLevel }
+    return { id = itemID, link = link, name = name, gain = gain, pct = pct, slot = slot, req = reqLevel, setV = setV, setNote = setNote }
 end
 
 local function DungeonRows(lvl, onlySlot)
@@ -298,7 +400,8 @@ function F:Gain(itemID, lvl)
     if type(itemID) ~= "number" then return nil end
     local c = Candidate(itemID, lvl or UnitLevel("player") or 1)
     if not (c and c.gain and c.gain > 0) then return nil end
-    return { gain = c.gain, pct = c.pct, slot = c.slot, slotName = c.slot and SLOT_NAME[c.slot] or nil }
+    return { gain = c.gain, pct = c.pct, slot = c.slot, slotName = c.slot and SLOT_NAME[c.slot] or nil,
+        setV = c.setV, setNote = c.setNote }   -- the set bonuses it turns on / off (SetDelta)
 end
 
 ----------------------------------------------------------------------

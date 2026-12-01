@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.3.8] — 2026-11-30
+
+- **Upgrades count set bonuses now** (WoW Forever). Every upgrade VoidGear shows weighs what an item does to your sets: a second Premier Shadowhide piece turns on the +40 attack power bonus and scores for it; taking a set piece off for something else counts the bonus you'd lose (a two-hander taking both hands off counts both). The bonuses and how many pieces each needs come from WoW Forever's own game data for all its sets (538). A bonus that can't be put in numbers (a cooldown, "Increased Swords +1") counts as nothing and says so, never a guess. In VoidHonor's Honor shop, hover an upgrade to see what it does to your set.
+- Restart the game once after updating (not just /reload): this version adds a new file.
+
 ## [1.3.7] — 2026-11-30
 
 - **Fixed: some items scored far too high on WoW Forever.** An item whose attack power, ranged attack power or spell power is an "Equip:" line had it counted twice, so it could show as a big upgrade when it isn't (a Frostwolf Legionnaire's Cloak showed +62% over a Blackveil Cape; it's slightly worse). Every upgrade VoidGear shows (its tabs, the Honor shop in VoidHonor, the arrows in VoidBags, quest reward advice) is scored once now.
