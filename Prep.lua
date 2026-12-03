@@ -88,6 +88,35 @@ local function Quality(itemID, group)
 end
 
 -- The item to buy from a group (same thing at each quality) for a mode.
+-- Can you use this item now? true / false, or nil while it's still loading (ask again).
+-- The list is what top Mythic+ players of your spec use at max level; without this a level 10 warrior was told to
+-- buy a 1,422 g chest enchant, Midnight flasks and a level 90 food (the user, 2026-12-02: "why is it suggesting such
+-- expensive things"). Blizzard's item data: Mark of the Worldsoul needs level 70 and "Cannot be applied to items
+-- lower than level 120", Blood Knight's Armor Kit and Flask of the Shattered Sun level 81, Champion's Bento level 90.
+-- slotID (enchants): that slot's equipped item must be at or above the enchant's item-level floor too.
+local TooltipText   -- defined below
+local function CanUse(itemID, slotID)
+    if not itemID then return false end
+    local minLevel = select(5, C_Item.GetItemInfo(itemID))
+    if minLevel == nil then
+        C_Item.RequestLoadItemDataByID(itemID)
+        return nil
+    end
+    if minLevel > (UnitLevel("player") or 0) then return false end
+    if slotID then
+        local text = TooltipText(itemID)
+        if not text then return nil end
+        local floor = tonumber(text:match("cannot be applied to items lower than level (%d+)") or "")
+        if floor then
+            local link = GetInventoryItemLink("player", slotID)
+            local ilvl = link and C_Item.GetDetailedItemLevelInfo(link)
+            if not ilvl then return nil end
+            if ilvl < floor then return false end
+        end
+    end
+    return true
+end
+
 local function Pick(group, mode)
     if not group or #group == 0 then return nil end
     local best, bestQ
@@ -152,6 +181,7 @@ function Prep:Compute()
     local d = SpecData()
     if not d then return nil end
     local rows = {}
+    local usePending = false   -- an item's level / tooltip still loading: ask again
     local pd = VoidGear.PrepData or { enchants = {}, sameName = {} }
     -- highest crafted quality each enchant comes in (Best wants that one)
     local maxTier = {}
@@ -203,7 +233,10 @@ function Prep:Compute()
                         end
                         if row then
                             row.buy = group and Pick(group, mode)
-                            rows[#rows + 1] = row
+                            -- only what you can put on this item now (your level, its item level)
+                            local can = not row.buy or CanUse(row.buy, slotID)
+                            if can == nil then usePending = true end
+                            if can then rows[#rows + 1] = row end
                         end
                     end
                 end
@@ -242,8 +275,11 @@ function Prep:Compute()
         if problem then
             local g = normal
             if not diamondPlaced then g, diamondPlaced = diamond, true end
-            if g then
-                local group = pd.sameName[g.id] or { g.id }
+            local gGroup = g and (pd.sameName[g.id] or { g.id })
+            local gCan = g and CanUse(Pick(gGroup, self:ModeFor(s.slot)))
+            if gCan == nil and g then usePending = true end
+            if g and gCan then
+                local group = gGroup
                 local mode, why = self:ModeFor(s.slot)
                 rows[#rows + 1] = { slot = s.slot, kind = "gem", socket = s.socket, severity = "need",
                     problem = problem, now = now, buyGroup = group, buy = Pick(group, mode), mode = mode,
@@ -252,7 +288,9 @@ function Prep:Compute()
         end
     end
     -- every socket holds a current gem but none is the diamond: swap one
-    if not diamondPlaced and sockets[1] then
+    local dCan = (not diamondPlaced and sockets[1]) and CanUse(Pick(pd.sameName[diamond.id] or { diamond.id }, self:ModeFor(sockets[1].slot)))
+    if dCan == nil and not diamondPlaced and sockets[1] then usePending = true end
+    if not diamondPlaced and sockets[1] and dCan then
         local s = sockets[1]
         local group = pd.sameName[diamond.id] or { diamond.id }
         local mode, why = self:ModeFor(s.slot)
@@ -286,7 +324,7 @@ function Prep:Compute()
         end
     end
     return { rows = rows, consumables = consumables, shop = shop, players = d.players, label = d.label,
-        pending = pending }
+        pending = pending or usePending }
 end
 
 ----------------------------------------------------------------------
@@ -316,7 +354,7 @@ local specWatch = CreateFrame("Frame")
 specWatch:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
 specWatch:SetScript("OnEvent", function() wipe(tipCache) end)
 
-local function TooltipText(itemID)
+function TooltipText(itemID)   -- (the local declared above CanUse)
     if tipCache[itemID] then return tipCache[itemID] end
     -- An item still loading has a placeholder tooltip ("Retrieving item
     -- information"); reading (and caching) that scored it 0 for the session.
@@ -445,8 +483,11 @@ function Prep:Consumables()
         local best, bestScore, risky, riskyScore, other, otherCount
         for _, group in ipairs(pd and pd.consumables and pd.consumables[j.from or j.job] or {}) do
             local text = TooltipText(group[1])
-            if not text then
+            local can = text and CanUse(group[1])
+            if not text or can == nil then
                 pending = true
+            elseif not can then
+                -- too high a level for you: not a pick (and not counted as one you carry)
             else
                 local score = 0
                 if j.job == "health" then
@@ -477,9 +518,13 @@ function Prep:Consumables()
                 end
             end
         end
-        if best then
+        -- the quality actually suggested must be usable too, not just the group's first (Codex 12-02)
+        local buyID = best and Pick(best, mode)
+        local buyCan = buyID and CanUse(buyID)
+        if buyID and buyCan == nil then pending = true end
+        if best and buyCan then
             local have = CountGroup(best)
-            out[#out + 1] = { job = j.job, label = j.label, buy = Pick(best, mode), buyGroup = best, have = have,
+            out[#out + 1] = { job = j.job, label = j.label, buy = buyID, buyGroup = best, have = have,
                 other = (have == 0 and other) and { group = other, count = otherCount } or nil,
                 risky = (risky and riskyScore > bestScore) and { group = risky } or nil }
         end

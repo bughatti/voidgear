@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.10] — 2026-12-02
+
+- **Fixed: enchants, gems and consumables you can't use yet were suggested** (retail). The Prep tab's list (and VoidAH's "VoidGear suggestions") comes from what the top Mythic+ players of your spec use at max level, and it never looked at your level: a level 10 was told to buy a 1,422g chest enchant, level 81 flasks and level 90 food. Now only what you can use is suggested: the item's required level must be yours or lower, and an enchant is only suggested for gear at or above the item level it needs ("Cannot be applied to items lower than level 120"). At max level nothing changes.
+
 ## [1.3.9] — 2026-11-30
 
 - **Fixed: "+X Attack Power against Humanoids" counted in full** (WoW Forever). It only works against Humanoids, so a necklace like Nama's Cherished Necklace (+12 attack power, +19 more against Humanoids) scored as if it always had 31, and the Frostwolf Legionnaire's Pendant (+15 Stamina, +18 attack power) never showed as an upgrade over it. Humanoid-only attack power now counts half, since players and many mobs are Humanoids. Other types ("when fighting Undead") still count a quarter.
