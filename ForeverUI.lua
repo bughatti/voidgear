@@ -486,7 +486,7 @@ end
 
 local function UpgradeLines(list, what)
     if not list then
-        return { { text = "|cffaaaaaa" .. (what == "dungeons" and "Install VoidDungeon to list dungeon drops."
+        return { { text = "|cffaaaaaa" .. (what == "dungeons" and "Install VoidMap to list dungeon drops (its dungeon guide)."
             or "Install VoidQuest to list quest rewards.") .. "|r" } }
     end
     -- closest to your level first, the bigger upgrade first among those (the user, 2026-11-10:
