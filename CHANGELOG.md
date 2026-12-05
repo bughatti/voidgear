@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.12] — 2026-12-05
+
+- **VoidHub window, calendar pages (with VoidCalendar):** with "My time" on, events sit on their date in your time (a 12 AM raid showed a day late). The month view's "+N more" no longer hides under the third event. The Start page's next event shows its time, skips events that already started, and says "Running now" for holidays under way.
+
 ## [1.3.11] — 2026-12-03
 
 - **WoW Forever, dungeon drops:** the hint for items that drop in dungeons now points to VoidMap (VoidDungeon moved into VoidMap 0.4.0).
