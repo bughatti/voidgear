@@ -338,11 +338,46 @@ end
 
 local BATTLEGROUNDS = { ["Alterac Valley"] = true, ["Arathi Basin"] = true, ["Warsong Gulch"] = true }
 
+-- Raid quests: WoW Forever has no raids open yet (2026-12-06), so their rewards can't be had. The user's level-60 rogue
+-- was shown Naxxramas / Ahn'Qiraj tier pieces, Thunderfury and a raid caster hat as quest upgrades. A quest is a raid
+-- quest when Blizzard's API types it Raid ("R" in VoidQuest's data), it sits in a raid zone, or its reward is an epic
+-- at item level 70+: that last one catches "Rise, Thunderfury!" (80) and "Treasure of the Timeless One" (76), which
+-- have neither the type nor the zone. Measured in Forever's item data (12-06): the pre-raid Darkmantle pieces are item
+-- level 55-66 (the legs 66, blue), so 66 would have hidden them; the raid quest rewards are 75-90.
+-- Raid turn-ins outside the raid (Head of Onyxia in Orgrimmar, the Brood of Nozdormu signet in Tanaris) have none of
+-- those: VoidQuest.ForeverRaidQuests (generated from VoidDB by tools/cmd/forever-raid-quests) lists them.
+-- When Forever opens raids, show these again (for the raids that are open).
+local RAIDS = { ["Molten Core"] = true, ["Onyxia's Lair"] = true, ["Zul'Gurub"] = true, ["Blackwing Lair"] = true,
+    ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true }
+local RAID_ILVL = 70
+local function RaidReward(id)
+    local _, _, quality, ilvl = GetItemInfo(id)
+    return (quality or 0) >= 4 and (ilvl or 0) >= RAID_ILVL
+end
+
+-- The end of a quest chain isn't offered until the quests before it are done (the user, 2026-12-06: "the chest level
+-- 60 from quest saving the best for last is not available to me" -- the Darkmantle Tunic is the last of 29 T0.5
+-- quests). Walks VoidQuest's known chain back to the first quest you haven't done: that quest and how many come before
+-- this one, or nil when nothing before it is left (or the chain isn't known).
+local function ChainStart(VQ, qid)
+    local Ch = VQ and VQ.Chains
+    if not (Ch and Ch.Earlier) then return nil end
+    local cur, n, seen = qid, 0, { [qid] = true }
+    while n < 60 do
+        local ok, e = pcall(Ch.Earlier, Ch, cur)
+        if not ok or not e or seen[e] then break end
+        seen[e], cur, n = true, e, n + 1
+    end
+    if n == 0 then return nil end
+    return cur, n
+end
+
 local function QuestRows(lvl, onlySlot)
     local VQ = _G.VoidQuest
     local FQ = VQ and VQ.Forever
     if not (VQ and VQ.ForeverQuests and FQ and FQ.Eligible and FQ.Status) then return nil end
     local names = VQ.ForeverNames or {}
+    local raidQ = VQ.ForeverRaidQuests or {}   -- turn-ins outside the raid (Head of Onyxia), from VoidDB (VoidQuest 12-06)
     local out = {}
     for qid, r in pairs(VQ.ForeverQuests) do
         local ids = r[11]
@@ -350,7 +385,8 @@ local function QuestRows(lvl, onlySlot)
         -- Basin quests (51+) came up at 31 because their rewards carry no level (2026-11-10)
         local zone = names[r[2]] or ""
         -- the cheap checks first; the level (which loads, and fires an event) only for the rest (Sol)
-        local ok = ids and ids ~= "" and not BATTLEGROUNDS[zone] and not IsTestQuest(r[1])
+        local ok = ids and ids ~= "" and not BATTLEGROUNDS[zone] and not RAIDS[zone] and not IsTestQuest(r[1])
+            and not (r[6] or ""):find("R", 1, true) and not raidQ[qid]
             and FQ:Eligible(r) and FQ:Status(qid) ~= "done"
         local ql = ok and FQ.Level and FQ:Level(qid) or 0
         -- level not loaded yet (0): wait for it rather than list it. Without this, level-59 Silithus and
@@ -364,13 +400,23 @@ local function QuestRows(lvl, onlySlot)
         if ok and ql <= lvl + 3 then
             local best
             for tok in ids:gmatch("%d+") do
-                local c = Candidate(tonumber(tok), lvl, onlySlot)
+                local id = tonumber(tok)
+                -- any reward at raid item level makes it a raid quest: skip the whole quest (even its other choices)
+                if RaidReward(id) then best = nil break end
+                local c = Candidate(id, lvl, onlySlot)
                 if c and (not best or c.gain > best.gain) then best = c end
             end
             if best then
                 best.quest, best.qid = r[1], qid
                 best.where = ("%s%s"):format(r[1], names[r[2]] and (" (" .. names[r[2]] .. ")") or "")
                 best.inLog = FQ:Status(qid) == "log"
+                if not best.inLog then
+                    local first, steps = ChainStart(VQ, qid)
+                    if first then
+                        best.steps, best.startQid = steps, first
+                        best.startTitle = VQ.ForeverQuests[first] and VQ.ForeverQuests[first][1] or ("quest " .. first)
+                    end
+                end
                 -- the reward's required level stands in for the quest's (the data has no quest level)
                 best.near = (ql > 0 and math.abs(ql - lvl)) or ((best.req or 0) > 0 and math.abs(best.req - lvl)) or 99
                 best.ql = ql > 0 and ql or nil
@@ -492,6 +538,9 @@ local function UpgradeLines(list, what)
     -- closest to your level first, the bigger upgrade first among those (the user, 2026-11-10:
     -- "can we sort them closest to my level")
     table.sort(list, function(a, b)
+        -- what you can pick up now before what needs a quest chain first (12-06)
+        local ca, cb = a.steps and 1 or 0, b.steps and 1 or 0
+        if ca ~= cb then return ca < cb end
         local na, nb = a.near or 99, b.near or 99
         if na ~= nb then return na < nb end
         return a.gain > b.gain
@@ -505,8 +554,14 @@ local function UpgradeLines(list, what)
             or (c.qid and (c.ql or c.req) > 0 and (" |cff9a9aa6lvl %d|r"):format(c.ql or c.req)) or ""
         local extra = (c.chance and c.chance > 0) and ("  |cff9a9aa6%s%%|r"):format(c.chance >= 1 and math.floor(c.chance + 0.5) or ("%.1f"):format(c.chance)) or ""
         local log = c.inLog and " |cff66ff66(in your log)|r" or ""
-        lines[#lines + 1] = { link = c.link, qid = c.qid,
-            hint = c.qid and "Click: the way to its quest giver (VoidQuest)" or nil,
+        -- the end of a chain: say where it starts; the click goes to that first quest's giver
+        if c.steps then
+            log = (" |cffff8800after %d quest%s, start: %s|r"):format(c.steps, c.steps == 1 and "" or "s", c.startTitle or "?")
+        end
+        lines[#lines + 1] = { link = c.link, qid = c.startQid or c.qid,
+            hint = c.startQid and ("Not offered yet: %d earlier quest%s first. Click: the way to the first one you haven't done (%s)"):format(
+                c.steps, c.steps == 1 and "" or "s", c.startTitle or "?")
+                or (c.qid and "Click: the way to its quest giver (VoidQuest)") or nil,
             text = ("|cff66ff66%5s|r %s |cff9a9aa6%s|r%s  %s%s%s"):format(up, c.link, SLOT_NAME[c.slot] or "", later,
                 c.where or "", extra, log) }
     end
@@ -535,7 +590,7 @@ function F:Refresh()
         note:SetText("Drops from dungeons near your level that beat what you wear, best first; % = drop chance. Up to 3 levels ahead.")
     else
         lines = UpgradeLines(QuestRows(lvl), "quests")
-        note:SetText("Quest rewards you can still get that beat what you wear, best first. Click one for the way to its quest giver.")
+        note:SetText("Quest rewards that beat what you wear: ones you can pick up now first, then ends of quest chains (where they start). Click one for the way there.")
     end
     Fill(lines)
 end
@@ -688,7 +743,7 @@ F.Hub = {
         elseif kind == "dungeons" then
             return UpgradeLines(DungeonRows(lvl), "dungeons"), headText, "Drops from dungeons near your level that beat what you wear, best first; % = drop chance. Up to 3 levels ahead."
         end
-        return UpgradeLines(QuestRows(lvl), "quests"), headText, "Quest rewards you can still get that beat what you wear, best first. Click one for the way to its quest giver."
+        return UpgradeLines(QuestRows(lvl), "quests"), headText, "Quest rewards that beat what you wear: ones you can pick up now first, then ends of quest chains (where they start). Click one for the way there."
     end,
     Loading = function() return loading end,
     Wants = Wants,   -- (event, id, ok) -> redraw for it? (2026-11-30)

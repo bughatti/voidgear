@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.13] — 2026-12-06
+
+- **WoW Forever, Quest upgrades: no more raid rewards.** WoW Forever has no raids open yet, but the list showed Naxxramas and Ahn'Qiraj tier pieces, Thunderfury and raid quest rewards (a caster hat from "The Only Prescription") as upgrades you could get, and turn-ins like Head of Onyxia's (Onyxia Tooth Pendant) and the Bronze Dragonflight signet. Every quest that needs a raid is now left out: quests in a raid, quests that need a raid drop or raid-only reputation, the quests after them, and epic rewards at item level 70 and up (needs VoidQuest's update).
+- **WoW Forever, Quest upgrades: quest chains.** A reward at the end of a quest chain (the Darkmantle Tunic from "Saving the Best for Last", the last of 29 quests for a Horde rogue) was listed as if you could pick it up now. It now says how many quests come first and which one to start with, and a click takes you to that first quest's giver. Rewards you can pick up now come first.
+- **WoW Forever, level 60 rogues: scored for dungeons and raids.** At level 60 a rogue's gear is no longer judged with leveling weights: Stamina counts much less (it was there to stay alive solo), so Stamina and Intellect pieces stop showing as upgrades over damage gear. Below 60 nothing changes. The weights follow Classic rules (not measured on WoW Forever).
+
 ## [1.3.12] — 2026-12-05
 
 - **VoidHub window, calendar pages (with VoidCalendar):** with "My time" on, events sit on their date in your time (a 12 AM raid showed a day late). The month view's "+N more" no longer hides under the third event. The Start page's next event shows its time, skips events that already started, and says "Running now" for holidays under way.

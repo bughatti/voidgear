@@ -43,10 +43,10 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
 - `/vgear catalyst` lists what in your bags the Catalyst will take
 
 ### WoW Forever
-- **Its own panel** (minimap button, Void hub or `/vgear`), scored with your class's weights (the spec doesn't matter there):
+- **Its own panel** (minimap button, Void hub or `/vgear`), scored with your class's weights (the spec doesn't matter there; at level 60 a rogue is scored for dungeons and raids, not leveling):
   - **Your gear:** every slot with its score and the stats that count most
   - **Dungeon upgrades:** drops from dungeons near your level that beat what you wear, with drop chances (needs **VoidDungeon**)
-  - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**)
+  - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**). The end of a quest chain says how many quests come first and where it starts. Raid quest rewards are left out while WoW Forever has no raids open
   - Closest to your level first, only what your class can wear or wield
 - **Classic stats count:** crit %, hit %, attack power, spell damage, healing, mp5, defense, dodge / parry / block, weapon skill and caster wands, for VoidBags' upgrade arrows and VoidQuest's reward advice too
 - **"Use:" and "Chance on hit:" effects count:** a trinket's Use buff counts as its average over the cooldown (260 attack power for 20 sec every 2 min is about 43), a weapon proc's damage at about one proc a minute, an extra attack like crit. Effects that don't change a gear choice (stuns, speed, heals) count as nothing

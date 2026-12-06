@@ -43,6 +43,8 @@ function SW:GetCurrent()
     -- gear for VoidBags and VoidQuest; Forever audit, 2026-11-09).
     local _, class = UnitClass("player")
     if VG.IS_FOREVER then
+        local maxLvl = (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+        if (UnitLevel("player") or 0) >= maxLvl and self.foreverMax[class] then return self.foreverMax[class] end
         return self.forever[class] or self.forever.WARRIOR
     end
 
@@ -120,6 +122,16 @@ SW.forever = {
     WARLOCK = { label = "Warlock (leveling)", primary = "Intellect",
         weights = { SpellHastePct = 8, Stamina = 0.6, Spirit = 0.3, SpellPower = 0.9, Armor = 0.01,
                     SpellCritPct = 8, SpellHitPct = 8, MP5 = 0.8, SchoolPower = 0.45, HP5 = 0.4, WandDPS = 1.5 } },
+}
+
+-- At max level: dungeon and raid weights, where the class only ever deals damage (the user, 2026-12-06, a level-60
+-- rogue gearing for raids: "i am seeing upgrade gear that is not really for me, things like stam/int"). The leveling
+-- table's Stamina (0.35) is for staying alive solo; in a group it's a tiebreaker. Still above 0, so a clearly bigger
+-- piece with off stats isn't hidden ([[feedback-forever-dont-assume-stats]]). Classic rules, not measured on Forever.
+SW.foreverMax = {
+    ROGUE   = { label = "Rogue (level 60: dungeons and raids)", primary = "Agility",
+        weights = { Strength = 0.5, Stamina = 0.1, AttackPower = 0.5, DPS = 3.0, Armor = 0.005,
+                    CritPct = 12, HastePct = 10, HitPct = 12, WeaponSkill = 1.5, DodgePct = 1 } },
 }
 
 ----------------------------------------------------------------------
