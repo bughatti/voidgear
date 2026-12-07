@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.14] — 2026-12-07
+
+- **WoW Forever: new Gear sets tab** (needs VoidQuest's update). Every set you can collect, sorted by where it comes from, in its own tabs:
+  - **BiS:** per slot, the best piece you can get outside raids, scored the same way as your upgrades. For rings and trinkets, a piece you already wear stays listed when it beats what's on offer.
+  - **Tier sets:** Tier 0 from dungeons, Tier 0.5 with its four reward quests in order and how far you are (click for the way to the next one), and the raid tiers (marked: no raids open yet).
+  - **PvP:** the PvP sets for your class, armor type and faction (a rogue sees the leather sets, not cloth or the Intellect "Lizardhide" ones), then the PvP vendors' other gear.
+  - **Reputation:** vendor gear you can wear, by faction, with the standing it needs in green when yours is high enough (grey when your standing can't be read, for example a faction under a collapsed header in your reputation window). Items sold in versions for several levels (the Darkspear Raiders pendant and ring at 28, 38, 48 and 58) show only the one for your level.
+  - **Crafted** and **Other:** crafted sets and the profession that makes them; dungeon, quest and world drop sets.
+  - Each set shows the pieces you have, where every piece comes from (your faction's vendors only) and its set bonuses.
+
 ## [1.3.13] — 2026-12-06
 
 - **WoW Forever, Quest upgrades: no more raid rewards.** WoW Forever has no raids open yet, but the list showed Naxxramas and Ahn'Qiraj tier pieces, Thunderfury and raid quest rewards (a caster hat from "The Only Prescription") as upgrades you could get, and turn-ins like Head of Onyxia's (Onyxia Tooth Pendant) and the Bronze Dragonflight signet. Every quest that needs a raid is now left out: quests in a raid, quests that need a raid drop or raid-only reputation, the quests after them, and epic rewards at item level 70 and up (needs VoidQuest's update).

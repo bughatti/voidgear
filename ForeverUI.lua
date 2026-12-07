@@ -438,6 +438,28 @@ function F:Upgrades(kind, lvl, onlySlot)
 end
 function F:Wearing(slot) return EquippedScore(slot) end   -- score, link
 F.SLOT_NAME = SLOT_NAME
+F.CanWear = CanWear         -- for the Gear sets tab (ForeverSetsUI.lua)
+-- The Gear sets tab reads an item's required level or stats: loaded -> true; else wait for it like the upgrade lists
+-- do (asked once; its answer redraws; a failed one is dropped) -> false
+F.Need = function(itemID)
+    if select(2, GetItemInfo(itemID)) then want[itemID] = nil; return true end
+    if dead[itemID] then return false end
+    loading, want[itemID] = true, true
+    if not asked[itemID] then asked[itemID] = true; C_Item.RequestLoadItemDataByID(itemID) end
+    return false
+end
+-- Your heaviest armor type at your level (1 cloth, 2 leather, 3 mail, 4 plate): the Gear sets tab shows the
+-- class-free PvP sets in that type only (the user, 12-07: cloth sets on a rogue).
+F.MainArmor = function()
+    local best, lvl = 1, UnitLevel("player") or 1
+    for sub, at in pairs(ARMOR[MyClass()] or {}) do
+        if sub <= 4 and at <= lvl and sub > best then best = sub end
+    end
+    return best
+end
+F.ChainStart = ChainStart
+F.GEAR_SLOTS = GEAR_SLOTS
+F.IsLoading = function() return loading end   -- (the BiS tab: item data still on its way)
 
 -- One item against what you wear (VoidHonor's Honor shop, 2026-11-30: the user couldn't find a Revered dagger that
 -- was an upgrade among dozens of vendor goods). -> { gain, pct, slot, slotName } if it beats what you wear (greens and
@@ -455,6 +477,7 @@ end
 ----------------------------------------------------------------------
 local panel, tabs, rows, child, scroll, head, note
 local current = "gear"
+local subTabs, setsSub = {}, "tier"   -- the Gear sets tab's own row of tabs (ForeverSetsUI.lua)
 local MAX_ROWS = 40
 
 local function Rows(n)
@@ -582,7 +605,21 @@ function F:Refresh()
     head:SetText(("Scored as |cffffffff%s|r: %s first, then %s"):format(preset and preset.label or MyClass(),
         primary or "?", F.TopWeights(w)))
     local lines
-    if current == "gear" then
+    -- the Gear sets tab: its own tabs where the "Scored as" line is, the note under them
+    local sets = current == "sets" and VG.ForeverSetsUI
+    for _, b in pairs(subTabs) do b:SetShown(sets and true or false) end
+    note:ClearAllPoints()
+    if sets then
+        head:SetText("")
+        note:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -88)
+    else
+        note:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -4)
+    end
+    note:SetPoint("RIGHT", -14, 0)
+    if sets then
+        lines = sets.Lines(setsSub)
+        note:SetText(sets.NOTE[setsSub] or "")
+    elseif current == "gear" then
         lines = GearLines()
         note:SetText("Gold = its score with your class's weights, then what it comes from (on Forever the spec doesn't matter).")
     elseif current == "dungeons" then
@@ -661,6 +698,32 @@ local function Build()
     MakeTab("gear", "Your gear", 12)
     MakeTab("dungeons", "Dungeon upgrades", 138)
     MakeTab("quests", "Quest upgrades", 264)
+    if VG.ForeverSetsUI then
+        MakeTab("sets", "Gear sets", 390)
+        local x = 14
+        for _, t in ipairs(VG.ForeverSetsUI.TABS) do
+            local key = t[1]
+            local b = CreateFrame("Button", nil, panel)
+            b:SetSize(96, 20)
+            b:SetPoint("TOPLEFT", x, -62)
+            b.bg = b:CreateTexture(nil, "BACKGROUND")
+            b.bg:SetAllPoints()
+            b.text = b:CreateFontString(nil, "OVERLAY")
+            b.text:SetFont(FONT, 10, "OUTLINE")
+            b.text:SetPoint("CENTER")
+            b.text:SetText(t[2])
+            b:SetScript("OnClick", function()
+                setsSub = key
+                for k, o in pairs(subTabs) do o.bg:SetColorTexture(k == key and 0 or 0.1, k == key and 0.3 or 0.1, k == key and 0.45 or 0.12, 1) end
+                F:Refresh()
+            end)
+            b:Hide()
+            subTabs[key] = b
+            x = x + 100
+        end
+        -- colors only: a click here would redraw before the list below exists (12-06: an empty panel, every tab)
+        for k, o in pairs(subTabs) do o.bg:SetColorTexture(k == setsSub and 0 or 0.1, k == setsSub and 0.3 or 0.1, k == setsSub and 0.45 or 0.12, 1) end
+    end
 
     head = panel:CreateFontString(nil, "OVERLAY")
     head:SetFont(FONT, 11, "")

@@ -47,6 +47,13 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
   - **Your gear:** every slot with its score and the stats that count most
   - **Dungeon upgrades:** drops from dungeons near your level that beat what you wear, with drop chances (needs **VoidDungeon**)
   - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**). The end of a quest chain says how many quests come first and where it starts. Raid quest rewards are left out while WoW Forever has no raids open
+  - **Gear sets** (needs **VoidQuest**), in tabs:
+    - **BiS:** per slot, the best piece you can get outside raids, scored like your upgrades
+    - **Tier sets:** Tier 0 from dungeons and Tier 0.5 from its quest chain (the four reward quests in order and where you are; click for the way), and the raid tiers
+    - **PvP:** the PvP sets for your class, armor type and faction, then the PvP vendors' other gear
+    - **Reputation:** vendor gear you can wear, by faction, with the standing it needs next to yours. An item sold in versions for several levels shows the one for your level
+    - **Crafted** and **Other:** crafted sets with the profession that makes them; dungeon, quest and world drop sets
+    - Every set: the pieces you have, where each comes from (your faction's vendors only) and the set bonuses
   - Closest to your level first, only what your class can wear or wield
 - **Classic stats count:** crit %, hit %, attack power, spell damage, healing, mp5, defense, dodge / parry / block, weapon skill and caster wands, for VoidBags' upgrade arrows and VoidQuest's reward advice too
 - **"Use:" and "Chance on hit:" effects count:** a trinket's Use buff counts as its average over the cooldown (260 attack power for 20 sec every 2 min is about 43), a weapon proc's damage at about one proc a minute, an extra attack like crit. Effects that don't change a gear choice (stuns, speed, heals) count as nothing

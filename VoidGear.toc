@@ -2,7 +2,7 @@
 ## Title: |cff00c7ffVoidGear|r
 ## Notes: Gear planner — what the top Mythic+ players of your spec wear, upgrades from raid, M+ and the vault, and where your crests should go
 ## Author: Vede
-## Version: 1.3.13
+## Version: 1.3.14
 ## SavedVariables: VoidGearDB
 ## SavedVariablesPerCharacter: VoidGearCharDB, VoidHubCharDB
 ## IconTexture: Interface\Icons\INV_Helmet_08
@@ -26,6 +26,7 @@ Minimap.lua
 UI.lua
 ForeverSets.lua
 ForeverUI.lua
+ForeverSetsUI.lua
 CharFrame.lua
 UpgradeAdvisor.lua
 Roster.lua
