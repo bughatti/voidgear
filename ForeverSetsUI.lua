@@ -126,7 +126,8 @@ local function Source(src, side)
 end
 
 -- A class-free armor set that isn't for you: lighter than your armor type (cloth on a rogue), or, for a class with
--- no mana (rogue, warrior), Intellect with no Strength or Agility (the Lizardhide sets). The user, 12-07: the PvP
+-- no mana (rogue, warrior), Intellect with no Strength or Agility (Classic Lizardhide; on Forever it has Agility + AP
+-- too, measured in game 12-07, so it stays). The user, 12-07: the PvP
 -- tab says "for your class" and showed a rogue the cloth and Lizardhide sets. Stats not loaded yet: shown.
 local NO_MANA = { ROGUE = true, WARRIOR = true }
 local function OffType(itemID)

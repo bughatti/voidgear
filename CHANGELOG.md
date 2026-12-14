@@ -1,11 +1,20 @@
 # Changelog
 
+## [1.3.16] — 2026-12-14
+
+- **WoW Forever: a set piece no longer scores higher just for being in a set.** VoidGear added a flat bonus to every set piece, even when you owned no other piece of that set, so Darkmantle Bracers showed as a clear upgrade over Premier Legionnaire's Shadowhide Armsplints mostly because of that bonus. Real set bonuses still count: a piece that completes a bonus scores for it, and taking one off counts what you'd lose.
+- **WoW Forever: "+1 Weapon Damage" now counts** (Darkmantle Bracers). It adds 1 damage to every physical hit, both hands and your strikes, so it's valued like the attack power that does the same for your main-hand weapon's speed: about 8 attack power with a 1.8-speed dagger. It counted as nothing before.
+
+## [1.3.15] — 2026-12-09
+
+- **WoW Forever: raids are open, so Onyxia's Lair quest rewards come back to Quest upgrades** (needs VoidQuest 0.3.62): the Head of Onyxia turn-ins (Horde and Alliance) and the Quel'Serrar quest. Quests that still need a raid that isn't open on WoW Forever (Molten Core, Blackwing Lair, Zul'Gurub, Ahn'Qiraj, Naxxramas) stay hidden, also when only part of the quest's chain needs one: A Proper String needs an Onyxia drop and a Molten Core one, so it waits for Molten Core.
+
 ## [1.3.14] — 2026-12-07
 
 - **WoW Forever: new Gear sets tab** (needs VoidQuest's update). Every set you can collect, sorted by where it comes from, in its own tabs:
   - **BiS:** per slot, the best piece you can get outside raids, scored the same way as your upgrades. For rings and trinkets, a piece you already wear stays listed when it beats what's on offer.
   - **Tier sets:** Tier 0 from dungeons, Tier 0.5 with its four reward quests in order and how far you are (click for the way to the next one), and the raid tiers (marked: no raids open yet).
-  - **PvP:** the PvP sets for your class, armor type and faction (a rogue sees the leather sets, not cloth or the Intellect "Lizardhide" ones), then the PvP vendors' other gear.
+  - **PvP:** the PvP sets for your class, armor type and faction (a rogue sees the leather sets, not cloth; on WoW Forever the Lizardhide sets carry Agility and attack power too, so they stay), then the PvP vendors' other gear.
   - **Reputation:** vendor gear you can wear, by faction, with the standing it needs in green when yours is high enough (grey when your standing can't be read, for example a faction under a collapsed header in your reputation window). Items sold in versions for several levels (the Darkspear Raiders pendant and ring at 28, 38, 48 and 58) show only the one for your level.
   - **Crafted** and **Other:** crafted sets and the profession that makes them; dungeon, quest and world drop sets.
   - Each set shows the pieces you have, where every piece comes from (your faction's vendors only) and its set bonuses.

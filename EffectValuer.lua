@@ -274,9 +274,42 @@ function EV:ClassicEffect(kind, text)
         if nothing(t) then return {} end
         return nil
     end
+    -- "Equip: +1 Weapon Damage." (Forever's Darkmantle Bracers, spells 25901 / 440981 / 1214917 / 1214918): aura 13 with
+    -- school mask 1 in Forever's SpellEffect db2 = physical damage done +N, so +N on every physical hit (both hands and
+    -- the strikes). Attack power adds AP / 14 x weapon speed to a hit, so +1 a hit = 14 / speed attack power, by the main
+    -- hand's own (unhasted) speed from its tooltip (2.0 without one). It counted 0 before (the user, 2026-12-13: Darkmantle
+    -- vs Legionnaire bracers). Not UnitAttackSpeed: that's the hasted swing, and secret in Forever combat (Sol review).
+    local plain = t:gsub("^equip:%s*", "")
+    local wd = tonumber((plain:match("^%+(%d+) weapon damage%.?$")) or "")
+    if wd then return { { "AttackPower", wd * 14 / self:MainHandSpeed() } } end
     -- an Equip line that isn't a stat (ClassicStat had it first): thorns, mana cost of one spell...
     if nothing(t) then return {} end
     return nil
+end
+
+-- The main hand's base speed ("Speed 1.80" on its tooltip, left or right text), remembered per weapon; 2.0 without one.
+-- A main hand whose tooltip hasn't loaded yet sets EV._speedGuess: ValueExtras then doesn't cache the item (Sol review).
+local mhLink, mhSpeed
+local function speedOf(s)
+    if type(s) ~= "string" or (issecretvalue and issecretvalue(s)) then return nil end
+    local v = tonumber(s:match("^Speed%s+(%d+%.?%d*)") or "")
+    return (v and v >= 1 and v <= 5) and v or nil
+end
+function EV:MainHandSpeed()
+    local link = GetInventoryItemLink and GetInventoryItemLink("player", 16)
+    if not link then return 2.0 end
+    if link == mhLink and mhSpeed then return mhSpeed end
+    local tt = C_TooltipInfo and C_TooltipInfo.GetHyperlink and C_TooltipInfo.GetHyperlink(link)
+    for _, line in ipairs(tt and tt.lines or {}) do
+        if TooltipUtil and TooltipUtil.SurfaceArgs then TooltipUtil.SurfaceArgs(line) end
+        local v = speedOf(line.rightText) or speedOf(line.leftText)
+        if v then
+            mhLink, mhSpeed = link, v
+            return v
+        end
+    end
+    self._speedGuess = true   -- not loaded yet: not remembered, read again next time
+    return 2.0
 end
 
 -- a line nothing could read: kept with how often it was seen, so its wording can be added
@@ -399,6 +432,7 @@ function EV:ValueExtras(link, weights, primary, budgetPerIlvl, opts)
     -- "Equip:" proc (an embellishment, a weapon proc) is read from the tooltip.
     local _, spellID = C_Item.GetItemSpell(link)
     local effectSum, incomplete = 0, false
+    self._speedGuess = nil   -- set by MainHandSpeed when "+N Weapon Damage" had to guess the weapon's speed
     if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
         local tt = (type(link) == "string") and C_TooltipInfo.GetHyperlink(link)
                    or C_TooltipInfo.GetItemByID(link)
@@ -501,8 +535,11 @@ function EV:ValueExtras(link, weights, primary, budgetPerIlvl, opts)
         total = total + details.socketValue
     end
 
-    -- Set piece: empirical value if the corpus has it, else directional estimate.
-    if self:IsSetPiece(itemID, specID) then
+    -- Set piece: empirical value if the corpus has it, else directional estimate. Not on WoW Forever: there a swap's
+    -- set value is the real bonuses it turns on or off (ForeverUI SetDelta, from VoidGear.FOREVER_SETS). The flat credit
+    -- came on top, even with no other piece of the set: Darkmantle Bracers (0 of 8 owned) showed as an upgrade over
+    -- Premier Legionnaire's Shadowhide Armsplints on it alone (the user, 2026-12-13).
+    if not VoidGear.IS_FOREVER and self:IsSetPiece(itemID, specID) then
         local sv
         if emp and emp.sets then
             local ok, ids = pcall(C_Item.GetSetBonusesForSpecializationByItemID, specID, itemID)
@@ -522,6 +559,7 @@ function EV:ValueExtras(link, weights, primary, budgetPerIlvl, opts)
         total = total + details.setValue
     end
 
+    if self._speedGuess then incomplete = true end
     if not (opts and opts.noCache) and not incomplete then
         self._cache[cacheKey] = { total = total, details = details }
     end

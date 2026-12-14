@@ -347,8 +347,21 @@ local BATTLEGROUNDS = { ["Alterac Valley"] = true, ["Arathi Basin"] = true, ["Wa
 -- Raid turn-ins outside the raid (Head of Onyxia in Orgrimmar, the Brood of Nozdormu signet in Tanaris) have none of
 -- those: VoidQuest.ForeverRaidQuests (generated from VoidDB by tools/cmd/forever-raid-quests) lists them.
 -- When Forever opens raids, show these again (for the raids that are open).
-local RAIDS = { ["Molten Core"] = true, ["Onyxia's Lair"] = true, ["Zul'Gurub"] = true, ["Blackwing Lair"] = true,
+-- OPEN 2026-12-09 (Forever's first raids: Onyxia's Lair, plus the new Barrow Deeps and Hyjal Summit, which have no
+-- quests in VoidDB yet): Onyxia's quests show again. ForeverRaidQuests' value names every raid a quest's chain needs
+-- ("A+B" = both, "A/B" = either): shown only when all of them are open ("A Proper String" needs Onyxia AND Molten Core).
+local OPEN_RAIDS = { ["Onyxia's Lair"] = true, ["Barrow Deeps"] = true, ["Hyjal Summit"] = true }
+local RAIDS = { ["Molten Core"] = true, ["Zul'Gurub"] = true, ["Blackwing Lair"] = true,
     ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true }
+local function RaidsOpen(need)
+    if type(need) ~= "string" or need == "" or need == "?" then return false end   -- (true = an older list: hidden)
+    for grp in need:gmatch("[^+]+") do
+        local any = false
+        for r in grp:gmatch("[^/]+") do if OPEN_RAIDS[r] then any = true break end end
+        if not any then return false end
+    end
+    return true
+end
 local RAID_ILVL = 70
 local function RaidReward(id)
     local _, _, quality, ilvl = GetItemInfo(id)
@@ -385,8 +398,12 @@ local function QuestRows(lvl, onlySlot)
         -- Basin quests (51+) came up at 31 because their rewards carry no level (2026-11-10)
         local zone = names[r[2]] or ""
         -- the cheap checks first; the level (which loads, and fires an event) only for the rest (Sol)
+        -- a raid quest shows only for an open raid: listed (its whole chain's raids open), or Blizzard's Raid type
+        -- in an open raid's zone
+        local rq = raidQ[qid]
+        local raidOK = (rq and RaidsOpen(rq)) or (not rq and OPEN_RAIDS[zone])
         local ok = ids and ids ~= "" and not BATTLEGROUNDS[zone] and not RAIDS[zone] and not IsTestQuest(r[1])
-            and not (r[6] or ""):find("R", 1, true) and not raidQ[qid]
+            and (raidOK or (not (r[6] or ""):find("R", 1, true) and not rq))
             and FQ:Eligible(r) and FQ:Status(qid) ~= "done"
         local ql = ok and FQ.Level and FQ:Level(qid) or 0
         -- level not loaded yet (0): wait for it rather than list it. Without this, level-59 Silithus and
@@ -402,7 +419,8 @@ local function QuestRows(lvl, onlySlot)
             for tok in ids:gmatch("%d+") do
                 local id = tonumber(tok)
                 -- any reward at raid item level makes it a raid quest: skip the whole quest (even its other choices)
-                if RaidReward(id) then best = nil break end
+                -- (not for a quest whose raids are known to be open: Quel'Serrar from Onyxia, 12-09)
+                if not raidOK and RaidReward(id) then best = nil break end
                 local c = Candidate(id, lvl, onlySlot)
                 if c and (not best or c.gain > best.gain) then best = c end
             end

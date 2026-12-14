@@ -46,7 +46,7 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
 - **Its own panel** (minimap button, Void hub or `/vgear`), scored with your class's weights (the spec doesn't matter there; at level 60 a rogue is scored for dungeons and raids, not leveling):
   - **Your gear:** every slot with its score and the stats that count most
   - **Dungeon upgrades:** drops from dungeons near your level that beat what you wear, with drop chances (needs **VoidDungeon**)
-  - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**). The end of a quest chain says how many quests come first and where it starts. Raid quest rewards are left out while WoW Forever has no raids open
+  - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**). The end of a quest chain says how many quests come first and where it starts. Raid quest rewards show only once every raid the quest needs is open on WoW Forever (Onyxia's Lair from December 9; Molten Core and the later raids aren't open yet)
   - **Gear sets** (needs **VoidQuest**), in tabs:
     - **BiS:** per slot, the best piece you can get outside raids, scored like your upgrades
     - **Tier sets:** Tier 0 from dungeons and Tier 0.5 from its quest chain (the four reward quests in order and where you are; click for the way), and the raid tiers
