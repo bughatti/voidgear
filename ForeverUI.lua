@@ -257,7 +257,8 @@ local function Upgrade(itemID, link, onlySlot)
         local setV, note = SetDelta(itemID, off)
         local gain = s + setV - cur
         -- a piece with no stats that matter can still be worth it for the set it completes (Sol): gain decides
-        if (s > 0 or setV > 0) and gain > cur * 0.02 and (not best or gain > best) then
+        -- (F.all: the Plan tab's slot picker wants every piece you could wear there, better or not)
+        if (s > 0 or setV > 0) and (F.all or gain > cur * 0.02) and (not best or gain > best) then
             best, bestSlot, bestCur, bestSet, bestNote = gain, slot, cur, setV, note
         end
     end
@@ -302,6 +303,19 @@ local function Candidate(itemID, lvl, onlySlot)
     return { id = itemID, link = link, name = name, gain = gain, pct = pct, slot = slot, req = reqLevel, setV = setV, setNote = setNote }
 end
 
+-- Raids in VoidMap's dungeon guide (12-17): Molten Core, Blackwing Lair and Zul'Gurub have their bosses' loot there, so
+-- at level 60 Dungeon upgrades (and BiS) listed drops from raids WoW Forever hasn't opened. Only an open raid's
+-- (OPEN_RAIDS, below) drops count now, marked "(raid)".
+local GUIDE_RAIDS = { ["Molten Core"] = true, ["Blackwing Lair"] = true, ["Zul'Gurub"] = true, ["Onyxia's Lair"] = true,
+    ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Temple of Ahn'Qiraj"] = true, ["Naxxramas"] = true,
+    ["Barrow Deeps"] = true, ["Hyjal Summit"] = true }
+local OPEN_RAIDS   -- (defined with the quest rules below)
+local function GuideRaid(name)
+    local n = (name or ""):gsub("^The ", "")
+    if not GUIDE_RAIDS[n] then return nil end
+    return OPEN_RAIDS[n] and "open" or "closed"
+end
+
 local function DungeonRows(lvl, onlySlot)
     local J = _G.VoidDungeon
     if not (J and J.dungeons and J.Bosses and J.Loot) then return nil end
@@ -309,7 +323,8 @@ local function DungeonRows(lvl, onlySlot)
     for _, d in ipairs(J.dungeons) do
         local lo, hi = (d.lv or ""):match("^(%d+)%-(%d+)")
         lo, hi = tonumber(lo) or d.min or 99, tonumber(hi) or (d.min or 99) + 5
-        if lo <= lvl + 4 and hi >= lvl - 2 then
+        local raid = GuideRaid(d.name)
+        if raid ~= "closed" and lo <= lvl + 4 and hi >= lvl - 2 then
             for _, b in ipairs(J:Bosses(d)) do
                 for _, l in ipairs(J:Loot(b.npc)) do
                     local id, chance = l[1], l[2]
@@ -317,7 +332,8 @@ local function DungeonRows(lvl, onlySlot)
                         local c = Candidate(id, lvl, onlySlot)
                         if c then
                             seen[id] = true
-                            c.where = ("%s, %s (%s)"):format(b.name, d.name, d.lv or "?")
+                            c.where = ("%s, %s (%s)"):format(b.name, d.name, raid and "raid" or d.lv or "?")
+                            c.raid = raid and true or nil
                             c.near = math.abs((lo + hi) / 2 - lvl)   -- how far the dungeon is from your level
                             c.chance = chance
                             out[#out + 1] = c
@@ -350,7 +366,7 @@ local BATTLEGROUNDS = { ["Alterac Valley"] = true, ["Arathi Basin"] = true, ["Wa
 -- OPEN 2026-12-09 (Forever's first raids: Onyxia's Lair, plus the new Barrow Deeps and Hyjal Summit, which have no
 -- quests in VoidDB yet): Onyxia's quests show again. ForeverRaidQuests' value names every raid a quest's chain needs
 -- ("A+B" = both, "A/B" = either): shown only when all of them are open ("A Proper String" needs Onyxia AND Molten Core).
-local OPEN_RAIDS = { ["Onyxia's Lair"] = true, ["Barrow Deeps"] = true, ["Hyjal Summit"] = true }
+OPEN_RAIDS = { ["Onyxia's Lair"] = true, ["Barrow Deeps"] = true, ["Hyjal Summit"] = true }
 local RAIDS = { ["Molten Core"] = true, ["Zul'Gurub"] = true, ["Blackwing Lair"] = true,
     ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true }
 local function RaidsOpen(need)
@@ -477,6 +493,9 @@ F.MainArmor = function()
 end
 F.ChainStart = ChainStart
 F.GEAR_SLOTS = GEAR_SLOTS
+-- for the Plan tab (ForeverPlan.lua): the same scorer, slot rules and set data as everything else here
+F.Score, F.Context, F.SetOf, F.BonusValue, F.SLOTS, F.MyClass = Score, Context, SetOf, BonusValue, SLOTS, MyClass
+F.CanDualWield = CanDualWield
 F.IsLoading = function() return loading end   -- (the BiS tab: item data still on its way)
 
 -- One item against what you wear (VoidHonor's Honor shop, 2026-11-30: the user couldn't find a Revered dagger that
@@ -485,7 +504,7 @@ F.IsLoading = function() return loading end   -- (the BiS tab: item data still o
 function F:Gain(itemID, lvl)
     if type(itemID) ~= "number" then return nil end
     local c = Candidate(itemID, lvl or UnitLevel("player") or 1)
-    if not (c and c.gain and c.gain > 0) then return nil end
+    if not (c and c.gain and (F.all or c.gain > 0)) then return nil end
     return { gain = c.gain, pct = c.pct, slot = c.slot, slotName = c.slot and SLOT_NAME[c.slot] or nil,
         setV = c.setV, setNote = c.setNote }   -- the set bonuses it turns on / off (SetDelta)
 end
@@ -521,8 +540,21 @@ local function Rows(n)
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        b:SetScript("OnClick", function(self)
+        -- the Plan tab: a row can take an item dropped on it (from your bags or character window)
+        local function drop(self)
+            if not self.onDrop then return false end
+            local kind, id, link = GetCursorInfo()
+            if kind ~= "item" then return false end
+            ClearCursor()
+            self.onDrop(id, link)
+            return true
+        end
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b:SetScript("OnReceiveDrag", drop)
+        b:SetScript("OnClick", function(self, button)
+            if drop(self) then return end
             if IsModifiedClick("CHATLINK") and self.link then ChatEdit_InsertLink(self.link) return end
+            if self.onClick then self.onClick(button) return end
             if self.qid and _G.VoidQuest and VoidQuest.Forever and VoidQuest.Forever.Go then VoidQuest.Forever:Go(self.qid) end
         end)
         rows[i] = b
@@ -534,7 +566,7 @@ local function Fill(lines)
     for i, l in ipairs(lines) do
         local b = rows[i]
         b.text:SetText(l.text)
-        b.link, b.hint, b.qid = l.link, l.hint, l.qid
+        b.link, b.hint, b.qid, b.onClick, b.onDrop = l.link, l.hint, l.qid, l.onClick, l.onDrop
         b:Show()
     end
     for i = #lines + 1, #rows do rows[i]:Hide() end
@@ -626,8 +658,11 @@ function F:Refresh()
     -- the Gear sets tab: its own tabs where the "Scored as" line is, the note under them
     local sets = current == "sets" and VG.ForeverSetsUI
     for _, b in pairs(subTabs) do b:SetShown(sets and true or false) end
+    -- the Plan tab (ForeverPlan.lua): its own button bar in the same place
+    local plan = current == "plan" and VG.ForeverPlan
+    if VG.ForeverPlan then VG.ForeverPlan.ShowBar(panel, plan and true or false) end
     note:ClearAllPoints()
-    if sets then
+    if sets or plan then
         head:SetText("")
         note:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, -88)
     else
@@ -637,6 +672,10 @@ function F:Refresh()
     if sets then
         lines = sets.Lines(setsSub)
         note:SetText(sets.NOTE[setsSub] or "")
+    elseif plan then
+        local noteText
+        lines, noteText = plan.Lines()
+        note:SetText(noteText or "")
     elseif current == "gear" then
         lines = GearLines()
         note:SetText("Gold = its score with your class's weights, then what it comes from (on Forever the spec doesn't matter).")
@@ -716,6 +755,7 @@ local function Build()
     MakeTab("gear", "Your gear", 12)
     MakeTab("dungeons", "Dungeon upgrades", 138)
     MakeTab("quests", "Quest upgrades", 264)
+    if VG.ForeverPlan then MakeTab("plan", "Plan", 516) end
     if VG.ForeverSetsUI then
         MakeTab("sets", "Gear sets", 390)
         local x = 14
@@ -772,6 +812,14 @@ function F:Toggle()
     Build()
     if panel:IsShown() then panel:Hide() else panel:Show(); panel:Raise(); F:Refresh() end
 end
+-- open on one tab ("plan", "gear", ...): /vgear plan
+function F:Open(key)
+    if InCombatLockdown() then return end
+    Build()
+    panel:Show(); panel:Raise()
+    if tabs[key] then tabs[key]:Click() else F:Refresh() end
+end
+function F:IsPlanShown() return panel and panel:IsShown() and current == "plan" end
 
 -- Is this event something the lists wait for? Gear / level / a quest turned in: always. Item or quest data: only an
 -- answer for an id the last rebuild was waiting on (want / wantQ); a failed item is never asked for again (dead).

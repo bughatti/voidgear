@@ -48,6 +48,8 @@ local STAT_KEY_MAP = {
     ITEM_MOD_STR_AGI_INT_SHORT = "AgiStrInt",
 }
 
+Sc.STAT_KEY_MAP = STAT_KEY_MAP   -- (the Forever Plan tab adds up raw stats the same way ScoreLink reads them)
+
 -- Default weights for stats not in the preset
 local DEFAULT_WEIGHTS = {
     Stamina         = 0.0,

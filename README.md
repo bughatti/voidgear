@@ -45,15 +45,20 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
 ### WoW Forever
 - **Its own panel** (minimap button, Void hub or `/vgear`), scored with your class's weights (the spec doesn't matter there; at level 60 a rogue is scored for dungeons and raids, not leveling):
   - **Your gear:** every slot with its score and the stats that count most
-  - **Dungeon upgrades:** drops from dungeons near your level that beat what you wear, with drop chances (needs **VoidDungeon**)
+  - **Dungeon upgrades:** drops from dungeons near your level that beat what you wear, with drop chances, plus the boss drops of the raids that are open (Onyxia's Lair) (needs **VoidDungeon**)
   - **Quest upgrades:** quest rewards you can still get that beat what you wear; click one for the way to the quest giver (needs **VoidQuest**). The end of a quest chain says how many quests come first and where it starts. Raid quest rewards show only once every raid the quest needs is open on WoW Forever (Onyxia's Lair from December 9; Molten Core and the later raids aren't open yet)
   - **Gear sets** (needs **VoidQuest**), in tabs:
-    - **BiS:** per slot, the best piece you can get outside raids, scored like your upgrades
+    - **BiS:** per slot, the best piece you can get (the open raids included), scored like your upgrades
     - **Tier sets:** Tier 0 from dungeons and Tier 0.5 from its quest chain (the four reward quests in order and where you are; click for the way), and the raid tiers
     - **PvP:** the PvP sets for your class, armor type and faction, then the PvP vendors' other gear
     - **Reputation:** vendor gear you can wear, by faction, with the standing it needs next to yours. An item sold in versions for several levels shows the one for your level
     - **Crafted** and **Other:** crafted sets with the profession that makes them; dungeon, quest and world drop sets
     - Every set: the pieces you have, where each comes from (your faction's vendors only) and the set bonuses
+  - **Plan** (`/vgear plan`): a gear planner. Plan your gear slot by slot and see it next to what you wear:
+    - **Click a slot** for every piece VoidGear knows for it at your level, best first: dungeon and open-raid drops, quest rewards, set pieces, vendor gear, your bags and what you wear. Or drop an item from your bags on a slot
+    - **Fill best** puts the best piece you can get in every slot; **From worn** starts from your gear
+    - **Totals:** the plan's score, stats (attack power, crit %, hit %, armor...) and set bonuses, each next to what you wear
+    - **Several plans** per character (dungeons, raid, PvP...), each piece marked "have" or "need"
   - Closest to your level first, only what your class can wear or wield
 - **Classic stats count:** crit %, hit %, attack power, spell damage, healing, mp5, defense, dodge / parry / block, weapon skill and caster wands, for VoidBags' upgrade arrows and VoidQuest's reward advice too
 - **"Use:" and "Chance on hit:" effects count:** a trinket's Use buff counts as its average over the cooldown (260 attack power for 20 sec every 2 min is about 43), a weapon proc's damage at about one proc a minute, an extra attack like crit. Effects that don't change a gear choice (stuns, speed, heals) count as nothing
@@ -78,6 +83,7 @@ VoidGear compares your gear with the top Mythic+ players of your spec, then tell
 | `/vgear upgrades on` / `off` | Show or hide the crest badges on the Character window |
 | `/vgear catalyst` | What in your bags the Catalyst will take |
 | `/vgear weights` | Show the stat weights in use |
+| `/vgear plan` | WoW Forever: open the gear planner |
 
 ---
 

@@ -380,8 +380,9 @@ local function RepLines(out, side, onlyPvP)
 end
 
 ----------------------------------------------------------------------
--- BiS: per slot, the best piece you can get anywhere (set pieces, vendor gear, dungeon drops, quest rewards; no
--- raids), measured against what you wear with VoidGear's own scorer and weights (ForeverUI: F:Gain / F:Upgrades)
+-- BiS: per slot, the best piece you can get anywhere (set pieces, vendor gear, dungeon drops, quest rewards; raid boss
+-- drops only from the raids WoW Forever has open, 12-17), measured against what you wear with VoidGear's own scorer
+-- and weights (ForeverUI: F:Gain / F:Upgrades)
 ----------------------------------------------------------------------
 local function Best(lvl, cls, side)
     local cand = {}   -- [slot] = { { gain, pct, id, link, where, qid }, ... }
@@ -429,6 +430,7 @@ local function Best(lvl, cls, side)
     for _, list in pairs(cand) do table.sort(list, function(a, b) return a.gain > b.gain end) end
     return cand
 end
+S.Best = Best   -- the Plan tab (ForeverPlan.lua): Fill best and the slot picker
 
 local function BisLines(out, side, cls)
     local lvl = UnitLevel("player") or 60
@@ -486,7 +488,7 @@ end
 S.TABS = { { "bis", "BiS" }, { "tier", "Tier sets" }, { "pvp", "PvP" }, { "rep", "Reputation" }, { "crafted", "Crafted" }, { "other", "Other" } }
 S.NOTE = {
     -- one line each: a second line ran into the list (12-06)
-    bis = "Per slot, the best piece you can get (no raids yet), scored like your upgrades.  Click a quest for the way.",
+    bis = "Per slot, the best piece you can get (open raids too), scored like your upgrades.  Click a quest for the way.",
     tier = "T0 drops in dungeons, T0.5 is a quest chain, the rest are raids.  + = you have it.  Click a quest for the way.",
     pvp = "PvP sets for your class, armor type and faction, then the PvP vendors' other gear.  + = you have it.",
     rep = "Reputation vendor gear you can wear, by faction. Green = your standing is high enough.  + = you have it.",

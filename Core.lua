@@ -24,6 +24,8 @@ SlashCmdList["VOIDGEAR"] = function(msg)
 
     if (msg == "" or msg == "show" or msg == "toggle") and VoidGear.IS_FOREVER and VoidGear.ForeverUI then
         VoidGear.ForeverUI:Toggle()
+    elseif msg == "plan" and VoidGear.IS_FOREVER and VoidGear.ForeverUI and VoidGear.ForeverUI.Open then
+        VoidGear.ForeverUI:Open("plan")   -- the gear planner (ForeverPlan.lua)
     elseif (msg == "" or msg == "show" or msg == "toggle") and VoidGear.IS_FOREVER then
         -- The planner is raid/M+ loot for retail -- nothing for Forever.
         local preset = VoidGear.StatWeights:GetCurrent()

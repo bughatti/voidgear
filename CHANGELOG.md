@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 — 2026-12-20
+
+- **WoW Forever: a gear planner (Plan tab, or `/vgear plan`).** Plan the gear you want, slot by slot, and see it next to what you wear.
+  - **Click a slot** for every piece VoidGear knows for it at your level, best first: dungeon drops, open raids' boss drops, quest rewards, set pieces, vendor gear, your bags and what you wear. Click one to put it in. Or drop an item from your bags on a slot; right-click a slot to empty it.
+  - **Fill best** puts the best piece you can get in every slot (what you wear where nothing beats it). **From worn** starts from your gear.
+  - **Totals**: the plan's score, its stats (attack power, crit %, hit %, armor...) and its set bonuses, each next to what you wear.
+  - **Several plans** per character (dungeons, raid, PvP...), with names. Each piece says whether you have it.
+- **WoW Forever: drops from raids that aren't open are gone from Dungeon upgrades and BiS.** At level 60 they listed Molten Core, Blackwing Lair and Zul'Gurub loot, which you can't get yet. Onyxia's Lair drops now count (marked "raid"), in BiS too.
+
 ## [1.3.16] — 2026-12-14
 
 - **WoW Forever: a set piece no longer scores higher just for being in a set.** VoidGear added a flat bonus to every set piece, even when you owned no other piece of that set, so Darkmantle Bracers showed as a clear upgrade over Premier Legionnaire's Shadowhide Armsplints mostly because of that bonus. Real set bonuses still count: a piece that completes a bonus scores for it, and taking one off counts what you'd lose.
