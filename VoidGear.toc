@@ -1,38 +1,10 @@
 ## Interface: 120105, 16001
-## Title: |cff00c7ffVoidGear|r
-## Notes: Gear planner — what the top Mythic+ players of your spec wear, upgrades from raid, M+ and the vault, and where your crests should go
+## Title: |cff00c7ffVoidGear|r |cff8c8c9e(moved into VoidBars)|r
+## Notes: Gear sets and the gear planner are part of VoidBars now. This small file only keeps your old VoidGear settings and gear sets until VoidBars has taken them over (each character on its first login).
 ## Author: Vede
-## Version: 1.4.0
+## Version: 2.0.0
 ## SavedVariables: VoidGearDB
-## SavedVariablesPerCharacter: VoidGearCharDB, VoidHubCharDB
+## SavedVariablesPerCharacter: VoidGearCharDB
 ## IconTexture: Interface\Icons\INV_Helmet_08
 
-VoidMove.lua
-CharSettings.lua
-Compat.lua
-StatWeights.lua
-StatWeightsData.lua [ExcludeLoadGameType camelot]
-GearScanner.lua
-ItemScorer.lua
-EffectValues.lua [ExcludeLoadGameType camelot]
-EffectValuer.lua
-LootDB.lua
-TopGearData.lua [ExcludeLoadGameType camelot]
-PrepData.lua [ExcludeLoadGameType camelot]
-Loadouts.lua
-Sources.lua
-Core.lua
-Minimap.lua
-UI.lua
-ForeverSets.lua
-ForeverUI.lua
-ForeverSetsUI.lua
-ForeverPlan.lua
-CharFrame.lua
-UpgradeAdvisor.lua
-Roster.lua
-Spares.lua
-SparesUI.lua
-Prep.lua
-VoidHubBundle.lua
-Libs\VoidHub\VoidHub.xml
+Stub.lua

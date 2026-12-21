@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.0.0] — 2026-12-21
+
+- **VoidGear is now part of VoidBars.** Gear sets and the gear planner live in VoidBars 2.0 (its **Gear** tab; `/vgear` still opens it), with one window, one save and one update for all five Void combat addons. This version only hands each character's VoidGear settings to VoidBars the first time it logs in; once every character that used VoidGear has logged in once, you can remove it. With the CurseForge app, VoidBars installs itself with this update.
+
 ## 1.4.0 — 2026-12-20
 
 - **WoW Forever: a gear planner (Plan tab, or `/vgear plan`).** Plan the gear you want, slot by slot, and see it next to what you wear.
